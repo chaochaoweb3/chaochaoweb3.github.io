@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Index of /backup</title></head><body>
+<h1>Index of /backup</h1>
+<table id="t"><tr><th>Name</th><th>Last modified</th><th>Size</th></tr>
+<tr><td><a href="#">Parent Directory</a></td><td></td><td>-</td></tr>
+</table>
+<address>Apache/2.4.57 (Ubuntu) Server at localhost Port 80</address>
+<script src="gen.js"></script>
+<script src="catalog.js"></script>
+<script>
+function seedFrom(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function partName(f,p){if(f.parts===1)return f.path.slice(1);var ext=f.path.slice(f.path.lastIndexOf("."));return f.path.slice(1,f.path.lastIndexOf("."))+"_part"+String(p).padStart(2,"0")+ext;}
+function escCSV(s){return /[",]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;}
+var table=document.getElementById("t");
+CATALOG.forEach(function(f){for(var p=1;p<=f.parts;p++){(function(name){
+  var tr=document.createElement("tr");var td=document.createElement("td");var a=document.createElement("a");
+  a.textContent=name;a.href="#";a.onclick=function(e){e.preventDefault();download(f,name);};
+  td.appendChild(a);tr.appendChild(td);
+  var td2=document.createElement("td");td2.textContent=f.date;tr.appendChild(td2);
+  var td3=document.createElement("td");td3.textContent=fakeSize(f.rowsPerPart);tr.appendChild(td3);
+  table.appendChild(tr);})(partName(f,p));}});
+function download(f,name){
+  var token="t"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+  var rows=generateBatch(seedFrom(token+"/"+name),5000,token);
+  var body;
+  if(f.type==="csv"){
+    body="id,name,gender,birthday,phone,email,address,employer,bank_card,registered_at\n"+rows.map(function(r){return [r.id,r.name,r.gender,r.birthday,r.phone,r.email,r.address,r.employer,r.bankCard,r.registered].map(escCSV).join(",");}).join("\n");
+  }else if(f.type==="json"){
+    body=JSON.stringify(rows.map(function(r){return {id:r.id,name:r.name,gender:r.gender,birthday:r.birthday,phone:r.phone,email:r.email,address:r.address,employer:r.employer,bank_card:r.bankCard,registered_at:r.registered};}),null,1);
+  }else{
+    var esc=function(s){return String(s).replace(/'/g,"''");};
+    body=rows.map(function(r){return "INSERT INTO users (id,name,gender,birthday,phone,email,address,employer,bank_card,registered_at) VALUES ("+r.id+",'"+esc(r.name)+"','"+r.gender+"','"+r.birthday+"','"+r.phone+"','"+esc(r.email)+"','"+esc(r.address)+"','"+esc(r.employer)+"','"+r.bankCard+"','"+r.registered+"');";}).join("\n");
+  }
+  var blob=new Blob([body],{type:"application/octet-stream"});
+  var u=URL.createObjectURL(blob);var a=document.createElement("a");
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u);},4000);
+}
+</script>
+</body></html>
